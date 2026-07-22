@@ -9,7 +9,7 @@ import random
 import logging
 
 TOKEN = "8124255326:AAFZFmEMHtMgrRNEozzXiPlzd0FqwE_UBSE"
-CHANNEL_ID = -1003983927522
+CHANNEL_ID = -4481898315
 DATA_FILE = "premium_members.json"
 ADMIN_ID = 7077116674
 
