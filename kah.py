@@ -7,9 +7,14 @@ import threading
 import time
 import random
 import logging
+import telebot.apihelper as apihelper
+
+# ===== إعدادات المهلة =====
+apihelper.READ_TIMEOUT = 120
+apihelper.CONNECT_TIMEOUT = 60
 
 TOKEN = "8124255326:AAFZFmEMHtMgrRNEozzXiPlzd0FqwE_UBSE"
-CHANNEL_ID = -4481898315
+CHANNEL_ID = -1004481898315
 DATA_FILE = "premium_members.json"
 ADMIN_ID = 7077116674
 
@@ -22,11 +27,11 @@ logger = logging.getLogger(__name__)
 
 bot = telebot.TeleBot(TOKEN, parse_mode="HTML")
 
+# ===== الخطط الجديدة =====
 PLANS = {
-    "1": {"name": "VIP Week",    "price": 65,  "days": 7,  "emoji": "✨"},
-    "2": {"name": "2 Weeks",     "price": 100, "days": 14, "emoji": "🔥"},
-    "3": {"name": "3 Weeks",     "price": 150, "days": 21, "emoji": "💎"},
-    "4": {"name": "1 Month",     "price": 200, "days": 30, "emoji": "👑"},
+    "1": {"name": "VIP Week",    "price": 100, "days": 7,  "emoji": "✨"},
+    "2": {"name": "2 Weeks",     "price": 150, "days": 14, "emoji": "🔥"},
+    "3": {"name": "3 Weeks",     "price": 200, "days": 21, "emoji": "💎"},
 }
 
 pending_invoices = {}
@@ -177,7 +182,6 @@ def process_gift_id(message):
         del pending_gift[chat_id]
     except:
         bot.reply_to(message, "Invalid user ID.\nPlease send a valid numeric ID.")
-        # لا نعدل الرسالة هنا لأنها رسالة جديدة
 
 @bot.callback_query_handler(func=lambda c: c.data.startswith("plan_"))
 def process_plan(call):
@@ -284,6 +288,51 @@ def expiration_monitor():
             pass
         time.sleep(60)
 
+def run_bot():
+    """تشغيل البوت مع إعادة محاولة تلقائية عند حدوث Timeout"""
+    retry_count = 0
+    max_retries = 10
+    
+    while True:
+        try:
+            logger.info(f"Bot starting (attempt {retry_count + 1})...")
+            bot.infinity_polling(
+                timeout=120, 
+                long_polling_timeout=60,
+                skip_pending=True
+            )
+            retry_count = 0
+            
+        except ReadTimeout as e:
+            retry_count += 1
+            logger.warning(f"ReadTimeout ({retry_count}/{max_retries}): {e}")
+            wait_time = min(30, retry_count * 5)
+            logger.info(f"Waiting {wait_time} seconds before retry...")
+            time.sleep(wait_time)
+            
+            if retry_count >= max_retries:
+                logger.error("Max retries exceeded, restarting...")
+                retry_count = 0
+                time.sleep(60)
+                
+        except ConnectionError as e:
+            retry_count += 1
+            logger.warning(f"ConnectionError ({retry_count}/{max_retries}): {e}")
+            time.sleep(15)
+            
+        except KeyboardInterrupt:
+            logger.info("Bot stopped by user")
+            break
+            
+        except Exception as e:
+            logger.error(f"Unexpected error: {e}")
+            time.sleep(10)
+
 if __name__ == "__main__":
-    threading.Thread(target=expiration_monitor, daemon=True).start()
-    bot.infinity_polling(timeout=20)
+    # تشغيل مراقبة الانتهاء في خيط منفصل
+    monitor_thread = threading.Thread(target=expiration_monitor, daemon=True)
+    monitor_thread.start()
+    logger.info("Expiration monitor started")
+    
+    # تشغيل البوت
+    run_bot()
