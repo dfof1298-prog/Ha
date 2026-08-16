@@ -1,7 +1,7 @@
 import telebot
 from telebot import types
 from telebot.types import LabeledPrice, PreCheckoutQuery
-from requests.exceptions import ReadTimeout  # <----- التعديل هنا
+from requests.exceptions import ReadTimeout  # <----- التعديل الصحيح هنا
 from datetime import datetime, timedelta
 import json
 import threading
