@@ -1,6 +1,7 @@
 import telebot
 from telebot import types
 from telebot.types import LabeledPrice, PreCheckoutQuery
+from telebot.apihelper import ReadTimeout  # <----- السطر اللي كان ناقص
 from datetime import datetime, timedelta
 import json
 import threading
